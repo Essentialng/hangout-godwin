@@ -2,16 +2,16 @@ import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import axios from "axios";
 import { API_ROUTE } from "../ApisConf/api_config";
-import { 
-  Map, 
-  Share, 
-  LocationOn, 
-  AccessTime, 
-  Language, 
-  CalendarToday, 
-  Navigation, 
-  DirectionsCar, 
-  DirectionsWalk, 
+import {
+  Map,
+  Share,
+  LocationOn,
+  AccessTime,
+  Language,
+  CalendarToday,
+  Navigation,
+  DirectionsCar,
+  DirectionsWalk,
   DirectionsBike,
   PlayCircle,
   PauseCircle,
@@ -29,6 +29,18 @@ import { Form, Input, Rate } from 'antd';
 import Avatar from "../assets/images (7).png";
 import { motion } from "framer-motion";
 
+// ✅ Unified image URL resolver — handles full S3 URLs, /paths, and relative paths
+const getImageUrl = (imagePath) => {
+  if (!imagePath) return "https://via.placeholder.com/400x300?text=No+Image";
+  if (imagePath.startsWith("http://") || imagePath.startsWith("https://")) {
+    return imagePath;
+  }
+  if (imagePath.startsWith("/")) {
+    return `${API_ROUTE}${imagePath}`;
+  }
+  return `${API_ROUTE}/media/${imagePath}`;
+};
+
 export default function HangoutOverview() {
   const { slug } = useParams();
   const [place, setPlace] = useState(null);
@@ -45,7 +57,7 @@ export default function HangoutOverview() {
   const [distance, setDistance] = useState(null);
   const [travelTimes, setTravelTimes] = useState(null);
   const [travelMode, setTravelMode] = useState('driving');
-  
+
   // Video states
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
@@ -78,11 +90,11 @@ export default function HangoutOverview() {
     const R = 6371;
     const dLat = (lat2 - lat1) * Math.PI / 180;
     const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = 
-      Math.sin(dLat/2) * Math.sin(dLat/2) +
-      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
-      Math.sin(dLon/2) * Math.sin(dLon/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
   };
 
@@ -90,7 +102,7 @@ export default function HangoutOverview() {
     const speed = TRAVEL_SPEEDS[mode];
     const timeHours = distanceKm / speed;
     const timeMinutes = Math.round(timeHours * 60);
-    
+
     if (timeMinutes < 1) return "< 1 min";
     if (timeMinutes < 60) return `${timeMinutes} min`;
     const hours = Math.floor(timeMinutes / 60);
@@ -101,17 +113,13 @@ export default function HangoutOverview() {
   // Get full video URL
   const getFullVideoUrl = (videoPath) => {
     if (!videoPath) return null;
-    // If it's already a full URL, return as is
     if (videoPath.startsWith('http://') || videoPath.startsWith('https://')) {
       return videoPath;
     }
-    // If it starts with /media/, append to API_ROUTE
     if (videoPath.startsWith('/media/')) {
-      // Remove the leading slash if API_ROUTE already has it
       const baseUrl = API_ROUTE.endsWith('/') ? API_ROUTE.slice(0, -1) : API_ROUTE;
       return `${baseUrl}${videoPath}`;
     }
-    // If it doesn't start with /, add it
     if (!videoPath.startsWith('/')) {
       const baseUrl = API_ROUTE.endsWith('/') ? API_ROUTE.slice(0, -1) : API_ROUTE;
       return `${baseUrl}/${videoPath}`;
@@ -206,7 +214,8 @@ export default function HangoutOverview() {
   useEffect(() => {
     const fetchReviews = async () => {
       try {
-        const response = await axios.get(`${API_ROUTE}get-hangout-reviews/${slug}/`);
+        // ✅ Fixed: added missing slash after API_ROUTE
+        const response = await axios.get(`${API_ROUTE}/get-hangout-reviews/${slug}/`);
         const reviewData = response.data;
         setReviews(reviewData);
 
@@ -243,8 +252,9 @@ export default function HangoutOverview() {
     }
 
     try {
+      // ✅ Fixed: added missing slash after API_ROUTE
       const response = await axios.post(
-        `${API_ROUTE}post-hangout-review/${slug}/review/`,
+        `${API_ROUTE}/post-hangout-review/${slug}/review/`,
         {
           rating: values.rating,
           comment: values.comment
@@ -260,7 +270,7 @@ export default function HangoutOverview() {
       if (response.status === 201) {
         toast.success("Review submitted successfully!");
         form.resetFields();
-        const res = await axios.get(`${API_ROUTE}get-hangout-reviews/${slug}/`);
+        const res = await axios.get(`${API_ROUTE}/get-hangout-reviews/${slug}/`);
         setReviews(res.data);
       }
     } catch (error) {
@@ -285,7 +295,7 @@ export default function HangoutOverview() {
       <div className="flex items-center justify-center h-screen bg-gray-50">
         <div className="text-center">
           <p className="text-lg font-semibold text-red-500">Place not found</p>
-          <button 
+          <button
             onClick={() => navigate(-1)}
             className="mt-4 px-6 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
           >
@@ -296,7 +306,6 @@ export default function HangoutOverview() {
     );
   }
 
-  // Get full video URL
   const videoUrl = getFullVideoUrl(place.video_url || place.video);
   const hasVideo = videoUrl && !videoUrl.includes('null') && videoUrl !== 'null';
 
@@ -329,7 +338,7 @@ export default function HangoutOverview() {
                 <LocationOnOutlinedIcon className="text-orange-500 mr-1" />
                 <span className="text-base">{place.location || 'Location not specified'}</span>
               </div>
-              
+
               {distance !== null && userLocation && (
                 <div className="flex items-center gap-2 bg-orange-50 px-3 py-1.5 rounded-lg">
                   <Navigation className="text-orange-500" fontSize="small" />
@@ -338,7 +347,7 @@ export default function HangoutOverview() {
                   </span>
                 </div>
               )}
-              
+
               {hasVideo && (
                 <div className="flex items-center gap-1 bg-red-50 px-3 py-1.5 rounded-lg">
                   <PlayCircle className="text-red-500" fontSize="small" />
@@ -347,7 +356,7 @@ export default function HangoutOverview() {
               )}
             </div>
           </div>
-          
+
           <div className="flex items-center gap-3 flex-wrap">
             <div className="flex items-center bg-gray-50 px-3 py-1.5 rounded-lg">
               <VisibilityIcon className="text-gray-500 mr-1" fontSize="small" />
@@ -361,7 +370,7 @@ export default function HangoutOverview() {
               <span className="text-sm font-medium text-gray-700">Share</span>
             </button>
             {place.category && (
-              <Chip 
+              <Chip
                 label={place.category.name}
                 className="bg-orange-500 text-white font-medium"
               />
@@ -406,7 +415,13 @@ export default function HangoutOverview() {
                   ref={videoRef}
                   className="w-full h-full object-contain"
                   src={videoUrl}
-                  poster={place.video_thumbnail ? getFullVideoUrl(place.video_thumbnail) : (images[0]?.image ? `${API_ROUTE}${images[0]?.image}` : undefined)}
+                  poster={
+                    place.video_thumbnail
+                      ? getFullVideoUrl(place.video_thumbnail)
+                      : images[0]?.image
+                        ? getImageUrl(images[0].image)
+                        : undefined
+                  }
                   onTimeUpdate={handleTimeUpdate}
                   onEnded={handleVideoEnded}
                   onPlay={() => setIsPlaying(true)}
@@ -424,12 +439,10 @@ export default function HangoutOverview() {
                   </div>
                 </div>
               )}
-              
-              {/* Video Controls Overlay - Only show if no error */}
+
               {!videoError && (
                 <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
-                  {/* Progress Bar */}
-                  <div 
+                  <div
                     className="w-full h-1 bg-gray-600 rounded-full mb-3 cursor-pointer"
                     onClick={(e) => {
                       if (videoRef.current) {
@@ -439,12 +452,12 @@ export default function HangoutOverview() {
                       }
                     }}
                   >
-                    <div 
+                    <div
                       className="h-full bg-orange-500 rounded-full transition-all duration-300"
                       style={{ width: `${videoProgress}%` }}
                     />
                   </div>
-                  
+
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <button
@@ -469,18 +482,18 @@ export default function HangoutOverview() {
                       </button>
                       <span className="text-white text-sm">
                         {videoRef.current && !isNaN(videoRef.current.currentTime) ?
-                          `${Math.floor(videoRef.current.currentTime / 60)}:${String(Math.floor(videoRef.current.currentTime % 60)).padStart(2, '0')}` 
+                          `${Math.floor(videoRef.current.currentTime / 60)}:${String(Math.floor(videoRef.current.currentTime % 60)).padStart(2, '0')}`
                           : '0:00'}
-                        / 
+                        /
                         {videoRef.current && !isNaN(videoRef.current.duration) && isFinite(videoRef.current.duration) ?
                           `${Math.floor(videoRef.current.duration / 60)}:${String(Math.floor(videoRef.current.duration % 60)).padStart(2, '0')}`
                           : '0:00'}
                       </span>
                     </div>
-                    
+
                     <div className="flex items-center gap-2">
                       <span className="text-white text-xs bg-orange-500/80 px-3 py-1 rounded-full">
-                         Short Video
+                        Short Video
                       </span>
                     </div>
                   </div>
@@ -499,20 +512,28 @@ export default function HangoutOverview() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {images.length > 0 && (
             <div className="relative h-96 overflow-hidden rounded-2xl shadow-md">
+              {/* ✅ Fixed: getImageUrl + onError */}
               <img
-                src={`${API_ROUTE}${images[0]?.image}`}
+                src={getImageUrl(images[0]?.image)}
                 alt={place.name}
                 className="w-full h-full object-cover hover:scale-105 transition duration-500"
+                onError={(e) => {
+                  e.target.src = "https://via.placeholder.com/800x600?text=No+Image";
+                }}
               />
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
             {images.slice(1, 5).map((img, index) => (
               <div key={index} className="relative h-46 overflow-hidden rounded-2xl shadow-md">
+                {/* ✅ Fixed: getImageUrl + onError */}
                 <img
-                  src={`${API_ROUTE}${img?.image}`}
+                  src={getImageUrl(img?.image)}
                   alt={`Gallery ${index + 1}`}
                   className="w-full h-full object-cover hover:scale-105 transition duration-500"
+                  onError={(e) => {
+                    e.target.src = "https://via.placeholder.com/400x300?text=No+Image";
+                  }}
                 />
               </div>
             ))}
@@ -596,7 +617,7 @@ export default function HangoutOverview() {
             className="bg-white rounded-2xl p-6 shadow-sm"
           >
             <h2 className="text-2xl font-bold text-gray-900 mb-6">Customer Reviews ({reviews.length})</h2>
-            
+
             {reviews.length > 0 ? (
               <>
                 <div className="bg-gray-50 rounded-xl p-6 mb-6">
@@ -632,9 +653,9 @@ export default function HangoutOverview() {
                   {reviews.map((review) => (
                     <div key={review.id} className="border border-gray-100 rounded-xl p-4 hover:shadow-sm transition">
                       <div className="flex items-center gap-3 mb-2">
-                        <img 
-                          src={Avatar} 
-                          alt="Profile" 
+                        <img
+                          src={Avatar}
+                          alt="Profile"
                           className="w-10 h-10 rounded-full border-2 border-gray-200"
                         />
                         <div>
@@ -680,8 +701,8 @@ export default function HangoutOverview() {
                   />
                 </Form.Item>
 
-                <Button 
-                  type="primary" 
+                <Button
+                  type="primary"
                   htmlType="submit"
                   className="bg-orange-500 hover:bg-orange-600 text-white font-semibold px-6 py-2 rounded-lg"
                 >
@@ -700,7 +721,7 @@ export default function HangoutOverview() {
             className="bg-white rounded-2xl p-6 shadow-sm sticky top-24"
           >
             <h3 className="text-lg font-bold text-gray-900 mb-4">Location Information</h3>
-            
+
             <div className="space-y-4">
               <div className="flex items-start gap-3">
                 <LocationOn className="text-orange-500 mt-0.5" fontSize="small" />

@@ -23,7 +23,7 @@ import Evenue from '../components/evenue';
 import Efood from '../components/efood';
 import EDrinkPage from "../components/edrinks";
 import { useTranslation } from "react-i18next";
-import FloatingMessageButton from '../components/FloatingMessageButton';
+
 import ExploreCompanions from "../components/exploreCompanions";
 import VideoFeed from "../components/VideoFeed";
 import Hotel from "./ehotel";
@@ -159,7 +159,7 @@ const Home = () => {
       <EventBanner />
       <EssentialListBrand />
 
-       <FloatingMessageButton />
+       
     </div>
   );
 };
